@@ -4810,10 +4810,14 @@
 
 
 
-  // 앱 실행 시 기기의 현재 연도·월을 기본 선택한다.
-  const initialBudgetDate = new Date();
-  let selectedYear = initialBudgetDate.getFullYear();
-  let selectedMonth = initialBudgetDate.getMonth() + 1;
+  // 달력 월이 아닌 설정된 가계부 시작일을 기준으로 기본 월을 선택한다.
+  function currentBudgetPeriod(now=new Date(), startDay=Math.min(28,Math.max(1,Number(localStorage.getItem('budget-cycle-start-day'))||21))){
+    const date=new Date(now.getFullYear(),now.getMonth()-(now.getDate()<startDay?1:0),1);
+    return {year:date.getFullYear(),month:date.getMonth()+1};
+  }
+  const initialBudgetPeriod=currentBudgetPeriod();
+  let selectedYear=initialBudgetPeriod.year;
+  let selectedMonth=initialBudgetPeriod.month;
   let viewingYear = selectedYear;
   // 초기 헤더를 실제 선택 월과 동기화한다.
   selectedMonthText.textContent = `${selectedYear}년 ${selectedMonth}월`;
