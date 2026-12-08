@@ -6107,7 +6107,24 @@
   }
   function formatWon(value) { return `${Math.max(0, Number(value)||0).toLocaleString('ko-KR')}원`; }
   function digits(value) { return Number(String(value).replace(/[^0-9]/g,'')) || 0; }
-  function formatInputValue(input) { const n=digits(input.value); input.value=n ? n.toLocaleString('ko-KR') : ''; }
+  function formatInputValue(input) {
+    const raw=input.value;
+    const start=input.selectionStart, end=input.selectionEnd;
+    const left=pos=>raw.slice(0,pos).replace(/[^0-9]/g,'').length;
+    const n=digits(raw), formatted=n?n.toLocaleString('ko-KR'):'';
+    if(raw===formatted)return;
+    input.value=formatted;
+    if(start===null||end===null)return;
+    const position=count=>{
+      if(count<=0)return 0;
+      let seen=0;
+      for(let i=0;i<formatted.length;i++){
+        if(/[0-9]/.test(formatted[i])&&++seen===count)return i+1;
+      }
+      return formatted.length;
+    };
+    try{input.setSelectionRange(position(left(start)),position(left(end)));}catch(e){}
+  }
   function escapeHtml(text='') { return String(text).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m])); }
   function validDay(value) { const n=digits(value); return n >= 1 && n <= 31 ? n : ''; }
 
