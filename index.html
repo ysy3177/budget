@@ -4405,6 +4405,11 @@
               <div class="entry-total"><span>수입 합계</span><strong id="incomeCardTotal">0원</strong></div>
             </div>
 
+            <div class="manage-card" id="dailyExpenseCard">
+              <div class="manage-card-head"><div class="manage-card-title">날짜별 지출</div><input type="date" id="dailyExpenseDate" aria-label="지출 조회 날짜" style="max-width:100%;min-width:0;font:inherit;padding:8px;border:1px solid #ddd;border-radius:8px;background:transparent;color:inherit"></div>
+              <div id="dailyExpenseList" style="padding:12px 16px"></div>
+              <div class="entry-total"><span id="dailyExpenseCount">0건</span><strong id="dailyExpenseTotal">0원</strong></div>
+            </div>
             <div class="manage-card is-empty" id="expenseCard">
               <div class="manage-card-head"><div class="manage-card-title">고정 · 계획 지출</div><div class="manage-card-actions"><button class="clear-all-button" type="button" id="clearExpenseBtn">전체 삭제</button><button class="text-add-button" type="button" id="addExpenseBtn">+ 지출 추가</button></div></div>
               <div class="entry-empty"><div class="entry-empty-icon"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></div><button class="empty-add-button" type="button" id="emptyAddExpenseBtn">지출 추가</button></div>
@@ -6412,9 +6417,29 @@
     }).filter(x=>x.day||x.name||x.amount);
   }
   function collectMonthly() { return {income:collectRows(incomeRows), expenses:collectRows(expenseRows,true), savings:collectRows(savingRows)}; }
+  let dailyExpensePeriod='';
+  function renderDailyExpenses(expenses){
+    const input=document.getElementById('dailyExpenseDate'), list=document.getElementById('dailyExpenseList');
+    if(!input||!list)return;
+    const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    const start=iso(new Date(selectedYear,selectedMonth-1,budgetCycleStartDay));
+    const end=iso(new Date(selectedYear,selectedMonth,budgetCycleStartDay-1));
+    const today=iso(new Date()), period=start+'|'+end;
+    input.min=start;input.max=end;
+    if(dailyExpensePeriod!==period||!input.value||input.value<start||input.value>end){
+      input.value=today>=start&&today<=end?today:start;
+      dailyExpensePeriod=period;
+    }
+    const rows=expenses.filter(x=>{const d=entryDateForCycle(selectedYear,selectedMonth,x.day);return d&&d.getDate()===Number(x.day)&&iso(d)===input.value;});
+    list.innerHTML=rows.length?rows.map(x=>'<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #8882"><span>'+escapeHtml(x.name||'미입력')+' <small style="opacity:.65">'+escapeHtml(x.category||'')+'</small></span><strong style="white-space:nowrap">'+formatWon(x.amount)+'</strong></div>').join(''):'<div style="text-align:center;opacity:.65;padding:12px">해당 날짜에 등록된 지출이 없습니다.</div>';
+    document.getElementById('dailyExpenseCount').textContent=rows.length+'건';
+    document.getElementById('dailyExpenseTotal').textContent=formatWon(rows.reduce((sum,x)=>sum+x.amount,0));
+  }
+  document.getElementById('dailyExpenseDate')?.addEventListener('change',()=>renderDailyExpenses(collectMonthly().expenses));
   function updateMonthlySummary() {
     queueMicrotask(()=>document.querySelectorAll('#savingRows tr, #expenseRows tr').forEach(r=>refreshLinkStatus(r,false)));
     const d=collectMonthly();
+    renderDailyExpenses(d.expenses);
     const income=d.income.reduce((a,b)=>a+b.amount,0), expense=d.expenses.reduce((a,b)=>a+b.amount,0), saving=d.savings.reduce((a,b)=>a+b.amount,0);
     document.getElementById('monthlyIncomeSummary').textContent=formatWon(income);
     document.getElementById('monthlyExpenseSummary').textContent=formatWon(expense);
